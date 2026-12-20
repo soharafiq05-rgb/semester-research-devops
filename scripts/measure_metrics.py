@@ -94,7 +94,7 @@ def main():
     out_json.parent.mkdir(exist_ok=True)
     out_json.write_text(json.dumps(result, indent=2))
 
-    key = "".join(ch for ch in args.label.title() if ch.isalpha())
+    key = "".join(ch for ch in args.label.title().replace("2", "Two") if ch.isalpha())
     lat = result["latency"]
     macros = [
         f"\\newcommand{{\\metric{key}HealthMedian}}{{{lat['health']['median_ms']}}}",

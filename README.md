@@ -6,10 +6,10 @@ Soha Rafiq (232032), BSSE-VII-B. GitHub: soharafiq05-rgb
 ## 1. Research contribution and dataset
 Hotel cancellations are predicted with XGBoost on the public Hotel Booking Demand dataset
 (119,390 bookings, City and Resort hotel). The study reproduces the out-of-time protocol of
-Fariha & Rahaman (2026) (XGBoost AUC 0.842 / 0.851 against their 0.840 / 0.849) and adds
+Fariha & Rahaman (2026) (XGBoost AUC 0.841 / 0.849 against their 0.840 / 0.849) and adds
 (1) a booking-level value rule that flags a booking when `p * c_miss > (1-p) * K`, which beat a constant
 threshold in 24 of 24 cost settings, and (2) rolling monthly isotonic recalibration, which cut the Resort
-hotel's probability bias from -16.3% to -2.9%.
+hotel's probability bias from -16.3% to -2.8%.
 This repository holds the experiments (`paper/analysis/`) and a web application that applies contribution (1)
 to individual bookings: a web app, a PHP API, an inference service, CI/CD, containers, cloud deployment and
 configuration management.
@@ -70,16 +70,21 @@ Each service has a multi-stage `Dockerfile` and `.dockerignore`. Images are tagg
 
 Branches: `main` (release), `develop` (integration), `feature/*` (work).
 
-![Backend CI](docs/screenshots/backend-ci.png)
-![Frontend CI](docs/screenshots/frontend-ci.png)
-![Integration and E2E](docs/screenshots/integration-e2e.png)
+All three pipelines passing on pull request #1:
+
+![CI checks](docs/screenshots/ci-checks.png)
+
+The deploy job runs only on pushes to `main` when the repository variable `DEPLOY_ENABLED` is `true`. It is
+currently off (shown as skipped): the security group accepts SSH from one address only, so GitHub's runners
+cannot reach the server, and the current release was deployed by hand over SSH.
 
 ## 6. AWS EC2 deployment
 | Item | Value |
 |---|---|
-| Instance | _fill in: type (t3.small), Ubuntu 24.04, region, 20 GB gp3_ |
-| Public IP / DNS | _fill in_ |
-| Live URL | http://_EC2-IP_:4200 |
+| Instance | t3.small (2 vCPU, 2 GiB RAM, 2 GB swap), Ubuntu 24.04 LTS, 20 GB gp3 |
+| Region | Asia Pacific (Sydney), ap-southeast-2 |
+| Public IP | 3.26.172.91 |
+| Live URL | http://3.26.172.91:4200 |
 
 Security Group (least privilege):
 | Port | Source | Why |
@@ -87,28 +92,35 @@ Security Group (least privilege):
 | 22 | my IP only | SSH |
 | 4200 | 0.0.0.0/0 | web app |
 | 8080 | 0.0.0.0/0 | API called by the browser |
-| 80/443 | 0.0.0.0/0 | optional, if a reverse proxy is added |
 
 Port 5000 (model) is **not** opened; it is reachable only inside the Docker network.
 Set `API_BASE_URL=http://<EC2-IP>:8080` and `CORS_ORIGINS=http://<EC2-IP>:4200` in `.env` on the server.
 
+Measured on the server (30 requests each): health check 1.3 ms median, prediction through PHP and the model
+24.0 ms median, 58.1 ms 95th percentile. See `evidence/metrics-ec2.json`; rerun with `scripts/measure_metrics.py`.
+
 ![Live app on EC2](docs/screenshots/ec2-live.png)
+![Prediction and decision on EC2](docs/screenshots/ec2-prediction.png)
+![Containers on EC2](docs/screenshots/ec2-containers.png)
 ![Security Group](docs/screenshots/ec2-security-group.png)
 
 ## 7. Ansible (configuration management)
 ```bash
+sudo apt-get install -y ansible    # Ubuntu 24.04: already includes community.docker
 cd ansible
-ansible-galaxy collection install -r requirements.yml
 ansible-playbook install_monitoring.yml
 ```
 Installs and verifies htop, curl and net-tools in all three containers (apt on Debian, apk on Alpine).
 A second run must report `changed=0` (idempotent).
 
-![Ansible run](docs/screenshots/ansible-run.png)
+First run on EC2 (tools installed), then second run (nothing to change):
+
+![First Ansible run](docs/screenshots/ansible-first-run.png)
+![Second Ansible run](docs/screenshots/ansible-second-run.png)
 
 ## 8. Paper
 Manuscript (Springer Nature template): `paper/Journal_Manuscript.pdf`, source in `paper/`.
-Link: _Overleaf/GitHub link_. Base paper: Fariha, N. & Rahaman, M. (2026), Zenodo,
+Link: [Journal_Manuscript.pdf](paper/Journal_Manuscript.pdf). Base paper: Fariha, N. & Rahaman, M. (2026), Zenodo,
 doi:10.5281/zenodo.24025226.
 Cite as: Rafiq, S. (2026). *Hotel booking cancellation: value-aware decisions and recalibration, with a
 reproducible DevOps pipeline*. Air University Islamabad.

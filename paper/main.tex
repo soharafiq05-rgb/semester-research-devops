@@ -1,0 +1,187 @@
+% Springer Nature journal template (sn-jnl v3.1, December 2024), author-year "Springer Basic" references.
+% Compile with pdfLaTeX + BibTeX (the Overleaf default).
+\documentclass[pdflatex,sn-basic]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=2pt}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\definecolor{headblue}{RGB}{54,95,145}
+\definecolor{accent}{RGB}{200,90,30}
+\providecommand{\texteuro}{EUR~}
+\raggedbottom
+
+\input{tables/numbers.tex}        % written by analysis/make_tables.py
+\input{metrics-ec2}               % written by scripts/measure_metrics.py
+\input{deployment-details}
+
+\begin{document}
+
+\title[Value-Aware Decisions for Hotel Cancellation Prediction]{Value-Aware Booking Decisions and Drift-Aware Recalibration for Hotel Cancellation Prediction: Extending an Out-of-Time Benchmark}
+
+\author*[1]{\fnm{Soha} \sur{Rafiq}}\email{soharafiq05@gmail.com}
+
+\affil*[1]{\orgdiv{Department of Software Engineering}, \orgname{Air University}, \orgaddress{\city{Islamabad}, \country{Pakistan}}}
+
+\abstract{Hotels lose revenue when a booking is cancelled too late for the room to be resold, so they try to identify risky bookings early and act on them. A recent leakage-audited benchmark on the public Hotel Booking Demand dataset turned out-of-time XGBoost probabilities into intervention rules, but used the same cost ratio for every booking and under-predicted resort-hotel cancellations by about 17 percent after behaviour shifted. This paper reproduces that benchmark (AUC \RepCityXGB{} and \RepResortXGB{} against the reported 0.840 and 0.849) and adds two extensions. First, rolling monthly isotonic recalibration refits the probability map on recent bookings whose outcome is already known. At the resort hotel it cut the aggregate bias from \CalResortRawBias{} to \CalResortRollBias{} percent and the daily error from \CalResortRawMAE{} to \CalResortRollMAE{} rooms; at the already calibrated city hotel it made little difference. Second, a value-aware rule gives each booking its own threshold, derived from its rate and length of stay. It produced a lower total decision loss than a constant threshold in \ValWinsRatio{} of \ValNSettings{} assumed cost settings, saving \ValCityRange{} percent at the city hotel and \ValResortRange{} percent at the resort hotel. The rule is delivered in a containerised web application with a PHP gateway, an Angular interface and a Flask model service, tested by GitHub Actions and configured with Ansible. The data, code and scripts behind every result are public.}
+
+\keywords{hotel booking cancellation, revenue management, cost-sensitive decision making, probability calibration, concept drift, reproducibility}
+
+\maketitle
+
+\section{Introduction}
+
+A hotel room that stays empty for a night cannot be sold later, which is why late cancellations are expensive. In the Hotel Booking Demand dataset \citep{antonio2019data}, which records 119,390 bookings at a resort hotel and a city hotel in Portugal, 37 percent of bookings were cancelled before arrival. Revenue managers answer this risk in two broad ways: they overbook, accepting more reservations than there are rooms, or they protect individual bookings with deposits, reminders and stricter cancellation terms \citep{talluri2004, chen2011}. Both answers carry a cost when they are applied to the wrong booking. Overbooking can leave a guest without a room \citep{noone2011}, and a deposit request or a confirmation call made to a guest who would have arrived anyway adds friction and can drive the guest away.
+
+Machine learning can estimate, for each booking, the probability that it will be cancelled. On this dataset many studies report accuracies above 90 percent, but \citet{yang2024} and \citet{fariha2026} show that much of this comes from random train--test splits and from fields that are only known after the outcome. When bookings are split by arrival date and leaky fields are removed, the area under the ROC curve (AUC) falls to roughly 0.78 to 0.85. \citet{fariha2026} built a careful benchmark under this stricter protocol and went one step further than most earlier work: they translated the predicted probabilities into expected cancellations per arrival date and into an intervention rule whose threshold follows from an explicit ratio between the cost of a missed cancellation and the cost of a false alarm. We use their study as the base paper.
+
+The base paper names its own limits, and two of them shape this study. First, its cost ratios are \emph{illustrative and constant}: every booking is treated as if a missed cancellation cost the same amount. In reality a ten-night stay at a high rate puts far more revenue at risk than a one-night stay at a low rate. Second, its resort-hotel model \emph{under-predicted} cancellations in the test period by about 17 percent, because the cancellation rate rose from 25.7 percent in training to 34.0 percent in testing; the authors recommend that the rate behind the buffer be refreshed regularly, but they do not implement or test such a refresh.
+
+This study addresses both limits on the base paper's own data, split and model, so that every difference can be attributed to the added component. It asks three research questions:
+
+\begin{itemize}
+  \item \textbf{RQ1.} Can the base paper's out-of-time benchmark be reproduced exactly from its published description?
+  \item \textbf{RQ2.} Does rolling, monthly recalibration of the predicted probabilities reduce the aggregate and daily error in expected cancellations when booking behaviour drifts, and does it harm a model that is already calibrated?
+  \item \textbf{RQ3.} Does a decision rule that uses each booking's own revenue at risk lead to a lower total decision loss than a single threshold derived from the average cost ratio?
+\end{itemize}
+
+The contributions are, in order: (i) an independent reproduction of the base benchmark, with matching sample sizes and AUC values within 0.002; (ii) a drift-aware recalibration scheme that uses only information available at decision time, evaluated against no recalibration and against a one-off (static) recalibration; (iii) a booking-level, value-aware decision rule, evaluated against the constant-ratio rule, against the best constant threshold chosen in hindsight, and against the trivial strategies of flagging no booking or every booking; and (iv) a containerised, continuously tested web application that applies the rule to individual bookings, together with the scripts that reproduce the study. The study proposes no new learning algorithm. Its claim is about turning an honest probability into a better decision.
+
+Section~\ref{sec:lit} reviews related work. Section~\ref{sec:method} describes the data, the reproduced protocol and the two extensions. Section~\ref{sec:results} reports the results, Section~\ref{sec:system} describes the deployed system, Section~\ref{sec:discussion} discusses them, Section~\ref{sec:limits} states the limitations, and Section~\ref{sec:conclusion} concludes.
+
+% ========================= 2 Literature =========================
+\section{Literature Review}\label{sec:lit}
+
+\subsection{Cancellation prediction and the problem of honest evaluation}
+The dataset used here was published by \citet{antonio2019data}, whose earlier work showed that individual cancellations can be predicted from property-management data \citep{antonio2017tms} and later deployed such a model as a decision support system in the two hotels \citep{antonio2019dsj}. A companion study combined data from eight hotels with external information to explain what drives cancellations \citep{antonio2019cq}. Subsequent studies on the public file have compared many classifiers \citep{herrera2024} and resampling methods, with accuracies above 95 percent reported for random forests trained on resampled data \citep{adil2021}. \citet{yang2024} showed why such figures should be read with care: when the data are split by time and fields such as the guest's country, which was only finalised at check-in, are removed, conventional models reach AUC values near 0.78. \citet{fariha2026} adopted the same discipline, audited three further fields whose recording is entangled with the outcome, and reported XGBoost AUCs of 0.840 (city) and 0.849 (resort), or 0.794 and 0.784 on the audited predictor set. These numbers are the benchmark that the present study reproduces.
+
+\subsection{From prediction to profit-driven decisions}
+A probability becomes useful only when it changes a decision, and the right decision depends on what each kind of error costs. Cost-sensitive learning formalises this: with a cost for a false negative and a cost for a false positive, the decision that minimises expected cost is to act when the predicted probability exceeds a threshold that depends only on the ratio of the two costs \citep{elkan2001}. In many applications, however, the cost of an error differs from one example to the next. \citet{zadrozny2001} showed how to make optimal decisions when costs are example-dependent, using donation amounts in a direct-mailing problem, and \citet{bahnsen2015} built example-dependent cost-sensitive decision trees for credit scoring and fraud detection. A booking's value, given by its rate and length of stay, is a natural example-dependent cost.
+
+In hotel cancellation research, profit has entered mainly at the model-training stage. \citet{liu2023} trained models to maximise profit rather than accuracy, and \citet{liu2025} built an explainable, profit-driven stacking ensemble. \citet{ampountolas2025} showed that a model can reach very high precision while missing most cancellations, which is the wrong target when the cost of a miss falls on the hotel. Most recently, \citet{hosny2027} optimised the ensemble weights and the operating threshold jointly for an expected-maximum-profit criterion; their payoff structure fixes the room revenue at the same value for every booking (\texteuro200, following \citealp{liu2023}). \citet{fariha2026} chose thresholds from stated cost ratios of 2, 3 and 5 between a miss and a false alarm, which are likewise constant across bookings. To our knowledge, among the studies reviewed here, none uses each booking's own revenue at risk to set a booking-specific threshold on calibrated, out-of-time probabilities for this dataset.
+
+\subsection{Calibration and drift}
+A decision rule that compares a probability with a threshold, or a forecast that sums probabilities over bookings, is only as good as the calibration of those probabilities. Boosted trees are known to produce distorted probabilities, which can be corrected after training by Platt scaling or isotonic regression \citep{zadrozny2002, niculescu2005}. A one-off correction, however, assumes that the relation between scores and outcomes stays fixed. When the data-generating process changes over time, a model trained on the past drifts away from the present; \citet{gama2014} survey the strategies for detecting and adapting to such concept drift, among which retraining or reweighting on a recent window is the simplest. In the hotel setting, \citet{antonio2019dsj} gave recent bookings more weight in their deployed system, and \citet{silvestre2026} showed that sliding-window retraining improves AUC by up to five percentage points on four Portuguese hotels including the pandemic period. Both adapt the \emph{model}. The base paper documents drift in the \emph{level} of cancellations, which hurts the expected-cancellation forecast even when the ranking (AUC) is unaffected. Recalibrating the probability map, without retraining the model, is a lighter remedy aimed directly at that problem.
+
+\subsection{Research gap}
+Table~\ref{tab:gap} summarises the closest work. The gap this study fills is narrow and practical: on the base paper's honest, out-of-time protocol, (a) the threshold should reflect what each booking is worth, and (b) the probabilities behind it should be kept calibrated as the cancellation rate moves.
+
+\begin{table}[!htbp]
+\caption{Closest related work and how this study differs.}\label{tab:gap}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{2.4cm}p{2.6cm}X@{}}
+\toprule
+Study & Evaluation split & Cost of a missed cancellation & Calibration over time \\
+\midrule
+\citet{liu2025} & not stated here$^{a}$ & profit-driven training objective & not addressed \\
+\citet{hosny2027} & not stated here$^{a}$ & fixed room revenue (\texteuro200) per booking & not addressed \\
+\citet{silvestre2026} & sliding window, by time & not addressed & model retrained on sliding windows \\
+\citet{fariha2026} (base) & by time, 75/25 per hotel & constant ratio (2$\times$, 3$\times$, 5$\times$) & recommended, not implemented \\
+\textbf{This study} & same as base paper & \textbf{booking-specific: rate $\times$ nights} & \textbf{rolling monthly isotonic recalibration} \\
+\botrule
+\end{tabularx}
+
+\smallskip
+{\footnotesize $^{a}$ Only the abstract or a summary of the study was available to the author; details are left blank rather than guessed.}
+\end{table}
+
+% ========================= 3 Method =========================
+\section{Data and Methodology}\label{sec:method}
+
+Figure~\ref{fig:design} gives an overview. The upper row is the base paper's protocol, reproduced without change; the lower row shows what this study adds and how it is evaluated.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig_design.tex}}
+\caption{Study design. The base-paper protocol (top) produces out-of-time probabilities; this study recalibrates them (N1) and turns them into booking-level decisions (N2), which are compared with the base paper's constant-threshold rule on the same test period.}\label{fig:design}
+\end{figure}
+
+\subsection{Data}
+We use the Hotel Booking Demand dataset \citep{antonio2019data}: \NTotal{} bookings with arrival dates from July 2015 to August 2017, of which 79,330 belong to the city hotel and 40,060 to the resort hotel. The outcome \texttt{is\_canceled} equals 1 when a booking was cancelled before arrival. Each booking also records its average daily rate (ADR) and its number of weekend and week nights, which this study uses to measure the revenue at risk.
+
+\subsection{Reproduced base-paper protocol}
+All modelling choices follow \citet{fariha2026}. Each hotel is modelled separately. Bookings are sorted by arrival date; the earliest 75 percent form the training period and the latest 25 percent the test period. Twenty predictors that are known at, or accumulate after, the time of booking are used: lead time, weekend and week nights, adults, children, babies, meal, market segment, distribution channel, repeated-guest flag, previous cancellations, previous bookings not cancelled, reserved room type, booking changes, deposit type, days in the waiting list, customer type, ADR, required car parking spaces and total special requests. The post-outcome fields (reservation status and its date), the assigned room type, the country of origin, and the agent and company identifiers are excluded. Numeric fields are median-imputed and standardised and categorical fields are one-hot encoded, with all preprocessing fitted on the training period only. The \emph{audited} specification additionally drops parking spaces, special requests and booking changes, whose recording is entangled with the outcome. The models are logistic regression with balanced class weights, a random forest of 400 trees \citep{breiman2001}, and XGBoost \citep{chen2016} with 500 rounds, maximum depth 6, learning rate 0.05, and row and column subsampling of 0.9; all seeds are fixed at 42.
+
+Both extensions below are built on the XGBoost model with the audited specification, because that is the specification a live system could rely on and the one on which the base paper reports its translation results.
+
+\subsection{Extension 1: rolling monthly recalibration}
+Let $s_i$ be the score XGBoost assigns to booking $i$. Isotonic regression learns a non-decreasing map $g$ from scores to probabilities by fitting observed outcomes \citep{zadrozny2002}. Because the map must be learned on bookings the model was not trained on, the training period is divided once more by time: the model is fitted on its first 80 percent, and the last 20 percent (the \emph{calibration slice}) is held back. Three variants are compared:
+
+\begin{itemize}
+  \item \textbf{Uncalibrated}: the raw XGBoost probability, as in the base paper (model fitted on the full training period), and the same for the model fitted on 80 percent, which is the fair reference for the calibrated variants.
+  \item \textbf{Static isotonic}: one map $g$ fitted on the calibration slice and applied to the whole test period.
+  \item \textbf{Rolling monthly isotonic}: before each test month $m$ starts, a new map $g_m$ is fitted on all bookings that arrived in the 120 days before the start of the month and whose outcome is therefore already known (calibration slice plus earlier test months). If that window holds fewer than 500 bookings, all known bookings are used. Bookings arriving in month $m$ receive $\tilde p_i = g_m(s_i)$.
+\end{itemize}
+
+Figure~\ref{fig:rolling} shows the windows. The rolling variant never uses an outcome that would not have been available on the first day of the month being scored, so it can be run in practice.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig_rolling.tex}}
+\caption{Training, calibration and test windows for one hotel, and the 120-day window on which the isotonic map is refitted before each test month.}\label{fig:rolling}
+\end{figure}
+
+Calibration is judged on the quantity a revenue manager uses: expected cancellations. For each arrival date, expected cancellations are the sum of $\tilde p_i$ over the bookings for that date. We report the aggregate bias $100\,(\sum_i \tilde p_i / \sum_i y_i - 1)$ over the test period, the mean absolute daily error between expected and actual cancellations, the Brier score and the AUC.
+
+\subsection{Extension 2: booking-level, value-aware decisions}
+A flagged booking receives an intervention, such as a deposit request or a confirmation contact. Following the base paper's framing, two errors carry a cost. A \emph{false alarm} (a flagged booking that would have arrived) costs a fixed amount $K$, the cost of the intervention and the friction it causes. A \emph{missed cancellation} (an unflagged booking that cancels) costs the revenue that is not recovered:
+\begin{equation}
+c^{\text{miss}}_i = r \cdot \text{ADR}_i \cdot n_i ,
+\end{equation}
+where $n_i$ is the number of nights booked and $r$ is the share of that revenue that cannot be resold once the cancellation arrives late. The total decision loss of a set of flags $F$ on the test period is
+\begin{equation}
+L(F) = \sum_{i \notin F,\, y_i = 1} c^{\text{miss}}_i \;+\; K \cdot \bigl|\{ i \in F : y_i = 0 \}\bigr| .
+\end{equation}
+Following the expected-cost argument of \citet{elkan2001} and \citet{zadrozny2001}, booking $i$ should be flagged when the expected cost of not acting exceeds that of acting:
+\begin{equation}
+\tilde p_i \, c^{\text{miss}}_i > (1-\tilde p_i)\,K
+\quad\Longleftrightarrow\quad
+\tilde p_i > \tau_i = \frac{K}{K + r\cdot\text{ADR}_i\cdot n_i } .
+\label{eq:value}
+\end{equation}
+The threshold $\tau_i$ is booking-specific: the more revenue a booking puts at risk, the lower the probability at which it is worth acting on.
+
+The comparison rule is the base paper's approach: one constant threshold derived from one cost ratio. To make the comparison fair, the ratio is computed from the \emph{same} costs, using the average booking value $\bar v$ of the training period, $R = r\,\bar v / K$, which gives
+\begin{equation}
+\tau = \frac{1}{1+R} = \frac{K}{K + r\,\bar v} .
+\end{equation}
+The constant rule is therefore exactly Equation~\eqref{eq:value} with every booking's value replaced by the average. Any difference in loss comes from using each booking's own value. We also report the best constant threshold chosen in hindsight on the test period itself, which no real constant rule can beat, and the two trivial strategies of flagging no booking and flagging every booking. Because $r$ and $K$ are not observed in the data, they are varied over a grid ($r \in \{0.5, 0.8\}$, $K \in \{10, 25, 50\}$ euro) and swept more finely ($K$ from 5 to 100 euro) rather than fixed at one assumed value. Each rule is applied both to the base paper's uncalibrated probabilities and to the rolling-calibrated ones.
+
+\subsection{Implementation}
+The analysis is a single Python script (\texttt{paper/analysis/run\_experiments.py}) using scikit-learn and XGBoost, which writes every result in this paper to CSV files. Section~\ref{sec:system} describes the application built around the decision rule and how the study can be rerun.
+
+% ========================= 4 Results =========================
+\input{sections/results.tex}
+
+\input{sections/system_architecture.tex}
+
+\input{sections/discussion.tex}
+
+\backmatter
+
+\section*{Declarations}
+
+\bmhead{Funding}
+No funding was received for this work.
+
+\bmhead{Competing interests}
+The author declares no competing interests.
+
+\bmhead{Data availability}
+The Hotel Booking Demand dataset is public \citep{antonio2019data}. A copy is included in the code repository.
+
+\bmhead{Code availability}
+The application, experiment scripts, Docker configuration, CI workflows and Ansible playbook are available at \url{https://github.com/soharafiq05-rgb/semester-research-devops}.
+
+\bmhead{Use of AI tools}
+An AI assistant was used under the author's direction to help write and debug the analysis code, the application and its deployment configuration, to check references, and to edit the wording of this manuscript. The author reviewed the output and takes full responsibility for the content.
+
+\bibliography{references}
+
+\end{document}

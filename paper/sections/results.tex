@@ -1,0 +1,50 @@
+\section{Results}\label{sec:results}
+
+\subsection{Reproduction of the base benchmark (RQ1)}
+The time split reproduces the base paper (Table~\ref{tab:split}): the numbers of training and test bookings are identical for both hotels, and the cancellation rates agree to within 0.1 percentage point (resort test period: \SplitResortTestRate{} against 34.0 percent). The small difference arises because many bookings share an arrival date, and the order of such bookings at the cut-off is not specified in the base paper. The test period covers arrivals from \SplitCityTestStart{} (city) and \SplitResortTestStart{} (resort) to \SplitCityTestEnd{}. The resort hotel's cancellation rate rose from \SplitResortTrainRate{} percent in training to \SplitResortTestRate{} percent in testing, while the city hotel's rose only from \SplitCityTrainRate{} to \SplitCityTestRate{} percent. This difference between the two hotels matters for everything that follows.
+
+\input{tables/tab_split.tex}
+
+Table~\ref{tab:repro} compares the test-period results with those reported by \citet{fariha2026}. XGBoost reaches an AUC of \RepCityXGB{} at the city hotel and \RepResortXGB{} at the resort hotel on the twenty predictors as recorded (paper: 0.840 and 0.849), and \RepCityXGBAud{} and \RepResortXGBAud{} on the audited specification (paper: 0.794 and 0.784). Across all twelve hotel--specification--model combinations the largest difference from the published AUC is \RepMaxDiff{}, which is within what different library versions produce. XGBoost has the highest AUC in each hotel and specification, as in the base paper. The reproduction therefore answers RQ1 positively, and the extensions below can be compared with the base paper on equal terms.
+
+\input{tables/tab_repro.tex}
+
+\subsection{Drift-aware recalibration (RQ2)}
+Table~\ref{tab:cal} reports calibration on the test period. Without recalibration, the expected number of cancellations from the base paper's audited XGBoost model at the resort hotel is off by \CalResortRawBias{} percent, which is the under-prediction the base paper reports (16.8 percent in its run). A single (static) isotonic map fitted on the calibration slice only partly corrects it (\CalResortStaticBias{} percent), because the slice itself predates the rise in cancellations. Rolling monthly recalibration reduces the aggregate bias to \CalResortRollBias{} percent and the daily error from \CalResortRawMAE{} rooms (base paper) to \CalResortRollMAE{} rooms, a reduction of \CalResortMAERedRaw{} percent; against the uncalibrated model fitted on the same 80 percent of the training data, the reduction is \CalResortMAERedEighty{} percent.
+
+At the city hotel the picture is different. The uncalibrated model was already close to calibrated in aggregate (\CalCityRawBias{} percent), and rolling recalibration changes the bias to \CalCityRollBias{} percent and the daily error from \CalCityRawMAE{} to \CalCityRollMAE{} rooms. The static map moves the city hotel's bias to \CalCityStaticBias{} percent and raises its daily error to \CalCityStaticMAE{} rooms. A one-off recalibration can therefore make a calibrated model worse, while the rolling version follows the current cancellation level.
+
+\input{tables/tab_cal.tex}
+
+Figure~\ref{fig:monthly} shows where the gains come from. At the resort hotel the uncalibrated model under-predicts in every month from April onward, by 15 to 23 percent. The rolling map follows the higher level with a lag: its gap is about 10 percent in April and May, when it has only begun to see the new rate, and below 1 percent by July and August. (The first test month is short at both hotels, especially at the city hotel, where it covers only the last week of March, so its percentages are noisy.) Figure~\ref{fig:reliability} shows the same at booking level: after rolling recalibration the resort hotel's deciles lie closer to the diagonal.
+
+Recalibration has a small cost in ranking. The calibrated variants are built on a model fitted on 80 percent of the training data, and isotonic regression maps nearby scores to the same value, so the resort AUC falls from \CalResortRawAUC{} to \CalResortRollAUC{} and the city AUC from \CalCityRawAUC{} to \CalCityRollAUC{}. For a task that sums probabilities into expected cancellations, the gain in level outweighs this loss in ranking at the resort hotel; at the city hotel there is little to gain.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_monthly_bias.pdf}
+\caption{Monthly bias in expected cancellations on the test period (expected minus actual, as a percentage of actual), XGBoost on the audited specification.}\label{fig:monthly}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_reliability.pdf}
+\caption{Reliability by predicted-probability decile on the test period. Points on the dashed diagonal are perfectly calibrated.}\label{fig:reliability}
+\end{figure}
+
+\subsection{Value-aware decisions (RQ3)}
+Booking values differ widely. In the test period, the revenue of a booking (ADR times nights) has a median of \texteuro\RevCityMedian{} and a mean of \texteuro\RevCityMean{} at the city hotel, and a median of \texteuro\RevResortMedian{} and a mean of \texteuro\RevResortMean{} at the resort hotel, where long stays at seasonal rates create a long upper tail (90th percentile \texteuro\RevResortPninety{}). A single threshold set from the average value therefore treats very different bookings alike. The test period also falls in the spring and summer, when bookings are worth more than the training-period average (\texteuro\RevCityMeanTrain{} at the city hotel and \texteuro\RevResortMeanTrain{} at the resort hotel).
+
+Table~\ref{tab:value} reports the total decision loss of each rule for every cost setting. The booking-level rule has a lower loss than the constant-ratio rule in \ValWinsRatio{} of the \ValNSettings{} settings. Its savings range from \ValCityRange{} percent at the city hotel and from \ValResortRange{} percent at the resort hotel. The value rule also has a lower loss than the best of the two trivial strategies in \ValWinsTrivial{} of \ValNSettings{} settings, whereas the constant-ratio rule does worse than simply flagging every booking in \ValRatioLosesTrivial{} settings. A stricter test is the best constant threshold chosen \emph{in hindsight on the test period itself}, which no real constant rule could reach. The value rule still has a lower loss in \ValWinsHindsight{} of \ValNSettings{} settings. The four exceptions all use the uncalibrated probabilities, three of them at the lowest intervention cost, where almost every booking is flagged by any rule, and none differs by more than 2 percent. With rolling-calibrated probabilities the value rule beats the hindsight-optimal constant threshold in all \ValRollN{} settings.
+
+\input{tables/tab_value.tex}
+
+Figure~\ref{fig:sweep} extends the comparison to a fine sweep of the intervention cost $K$ for the rolling-calibrated probabilities. The value rule stays below the constant-ratio rule at every point of the sweep (\SweepRollWinsRatio{} of \SweepN{} settings; \SweepAllWinsRatio{} of \SweepAllN{} when the uncalibrated probabilities are included), and the gap grows as interventions become more expensive, because a costly intervention should be reserved for the bookings where the most revenue is at stake. It is also below the hindsight-optimal constant threshold in \SweepWinsHind{} of \SweepN{} settings.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_loss_sweep.pdf}
+\caption{Total test-period loss as the cost of an unnecessary intervention $K$ varies, for two values of the unrecovered revenue share $r$ (rolling-calibrated probabilities). Lower is better.}\label{fig:sweep}
+\end{figure}
+
+Recalibration and the value rule interact as the calibration results predict. At the resort hotel, using the rolling-calibrated probabilities lowered the value rule's loss in \ValResortRollHelps{} of \ValResortNPerHotel{} cost settings; at the city hotel it did so in \ValCityRollHelps{} of \ValCityNPerHotel{}. Recalibration helps the decision where it corrects a real bias, and does not help where the model was already calibrated.

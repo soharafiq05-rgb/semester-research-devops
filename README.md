@@ -10,8 +10,12 @@ Fariha & Rahaman (2026) (XGBoost AUC 0.842 / 0.851 against their 0.840 / 0.849) 
 (1) a booking-level value rule that flags a booking when `p * c_miss > (1-p) * K`, which beat a constant
 threshold in 24 of 24 cost settings, and (2) rolling monthly isotonic recalibration, which cut the Resort
 hotel's probability bias from -16.3% to -2.9%.
-This repository is the production system around that model: a web app, a PHP API, an inference
-service, CI/CD, containers, cloud deployment and configuration management.
+This repository holds the experiments (`paper/analysis/`) and a web application that applies contribution (1)
+to individual bookings: a web app, a PHP API, an inference service, CI/CD, containers, cloud deployment and
+configuration management.
+
+The deployed model is a demonstration: one XGBoost classifier trained on a random split with all 28 recorded
+fields. The AUC values above come from the out-of-time experiments, not from this model.
 Data: see [dataset/DATA_DICTIONARY.md](dataset/DATA_DICTIONARY.md).
 
 ## 2. Architecture
@@ -28,11 +32,15 @@ Browser -> Angular (nginx :4200) -> PHP 8.3 API (Apache :8080) -> Flask + XGBoos
 | `dataset/` | sample CSV, data dictionary, preprocessing script |
 | `ansible/` | `inventory.ini`, `install_monitoring.yml` |
 | `.github/workflows/` | `backend-ci.yml`, `frontend-ci.yml`, `integration-e2e.yml` |
-| `tests/e2e/e2e.sh` | 22 end-to-end checks |
+| `tests/e2e/e2e.sh` | 23 end-to-end checks |
 | `paper/` | LaTeX source and `Journal_Manuscript.pdf` |
 
 API: `POST /api/register`, `POST /api/login`, `GET /api/records`, `GET /api/records/{id}`,
 `POST /api/records/{id}/predict`, `POST /api/predict`, `GET /api/predictions`, `GET /api/health`.
+
+**Value-aware rule in the app** (`backend-php/src/ValueRule.php`): for every prediction the API also returns a decision.
+It acts when `P(cancel) > K / (K + r * ADR * nights)`, and shows what one constant threshold for the hotel would do.
+Set `VALUE_RULE_R` and `VALUE_RULE_K` in `.env`.
 
 ## 3. Run locally
 Needs Git, Docker Desktop and the trained model at `ml-service/models/model_bundle.joblib`.

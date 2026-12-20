@@ -1,0 +1,9 @@
+Hotel,Variant,AUC,Brier,expected,actual,bias_pct,daily_MAE,n_days
+City Hotel,uncalibrated (paper-style),0.7936,0.1745,8605.6924,8627,-0.247,6.2033,161
+City Hotel,uncalibrated (80% fit),0.7824,0.1784,8378.0781,8627,-2.8854,6.3607,161
+City Hotel,static isotonic,0.7817,0.1804,9342.043,8627,8.2884,7.0779,161
+City Hotel,rolling monthly isotonic,0.779,0.1782,8870.3716,8627,2.821,6.2508,161
+Resort Hotel,uncalibrated (paper-style),0.7823,0.1767,2837.5161,3391,-16.3221,4.4005,180
+Resort Hotel,uncalibrated (80% fit),0.7773,0.1798,2752.728,3391,-18.8225,4.624,180
+Resort Hotel,static isotonic,0.7748,0.1786,2961.3315,3391,-12.6708,4.3198,180
+Resort Hotel,rolling monthly isotonic,0.7738,0.1758,3292.8447,3391,-2.8946,3.7319,180

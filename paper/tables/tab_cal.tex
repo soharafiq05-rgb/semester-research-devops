@@ -1,0 +1,20 @@
+\begin{table}[!htbp]
+\caption{Calibration on the test period (XGBoost, audited specification). Bias is the gap between expected and actual cancellations over the whole test period; daily MAE is the mean absolute error in expected cancellations per arrival date, in rooms.}\label{tab:cal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Hotel & Probabilities & Expected & Actual & Bias (\%) & Daily MAE & Brier \\
+\midrule
+City & Uncalibrated (base paper, full fit) & 8,606 & 8,627 & $-$0.2 & 6.20 & 0.174 \\
+ & Uncalibrated (80\% fit) & 8,378 & 8,627 & $-$2.9 & 6.36 & 0.178 \\
+ & Static isotonic & 9,342 & 8,627 & +8.3 & 7.08 & 0.180 \\
+ & Rolling monthly isotonic & 8,870 & 8,627 & +2.8 & 6.25 & 0.178 \\
+\addlinespace
+Resort & Uncalibrated (base paper, full fit) & 2,838 & 3,391 & $-$16.3 & 4.40 & 0.177 \\
+ & Uncalibrated (80\% fit) & 2,753 & 3,391 & $-$18.8 & 4.62 & 0.180 \\
+ & Static isotonic & 2,961 & 3,391 & $-$12.7 & 4.32 & 0.179 \\
+ & Rolling monthly isotonic & 3,293 & 3,391 & $-$2.9 & 3.73 & 0.176 \\
+\botrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,81 @@
+Hotel,Variant,decile,mean_pred,obs_rate,n
+City Hotel,uncalibrated (paper-style),1,0.0586,0.0736,1984
+City Hotel,uncalibrated (paper-style),2,0.1273,0.1568,1983
+City Hotel,uncalibrated (paper-style),3,0.1998,0.2269,1983
+City Hotel,uncalibrated (paper-style),4,0.3129,0.3525,1983
+City Hotel,uncalibrated (paper-style),5,0.3798,0.3821,1984
+City Hotel,uncalibrated (paper-style),6,0.4274,0.4362,1983
+City Hotel,uncalibrated (paper-style),7,0.4752,0.4816,1983
+City Hotel,uncalibrated (paper-style),8,0.5473,0.4861,1983
+City Hotel,uncalibrated (paper-style),9,0.811,0.7539,1983
+City Hotel,uncalibrated (paper-style),10,0.9997,1.0,1984
+City Hotel,uncalibrated (80% fit),1,0.0561,0.0907,1984
+City Hotel,uncalibrated (80% fit),2,0.1271,0.1644,1983
+City Hotel,uncalibrated (80% fit),3,0.1992,0.2416,1983
+City Hotel,uncalibrated (80% fit),4,0.296,0.3515,1983
+City Hotel,uncalibrated (80% fit),5,0.3631,0.3952,1984
+City Hotel,uncalibrated (80% fit),6,0.4107,0.4266,1983
+City Hotel,uncalibrated (80% fit),7,0.4578,0.469,1983
+City Hotel,uncalibrated (80% fit),8,0.5229,0.4821,1983
+City Hotel,uncalibrated (80% fit),9,0.7918,0.7287,1983
+City Hotel,uncalibrated (80% fit),10,0.9997,1.0,1984
+City Hotel,static isotonic,1,0.0838,0.0938,1984
+City Hotel,static isotonic,2,0.1509,0.1805,1983
+City Hotel,static isotonic,3,0.2302,0.2325,1983
+City Hotel,static isotonic,4,0.4107,0.3379,1983
+City Hotel,static isotonic,5,0.4567,0.3972,1984
+City Hotel,static isotonic,6,0.4769,0.4312,1983
+City Hotel,static isotonic,7,0.5274,0.4745,1983
+City Hotel,static isotonic,8,0.5677,0.4745,1983
+City Hotel,static isotonic,9,0.806,0.7277,1983
+City Hotel,static isotonic,10,1.0,1.0,1984
+City Hotel,rolling monthly isotonic,1,0.0749,0.0993,1984
+City Hotel,rolling monthly isotonic,2,0.1573,0.176,1983
+City Hotel,rolling monthly isotonic,3,0.2367,0.2274,1983
+City Hotel,rolling monthly isotonic,4,0.3611,0.3701,1983
+City Hotel,rolling monthly isotonic,5,0.401,0.3886,1984
+City Hotel,rolling monthly isotonic,6,0.4477,0.4307,1983
+City Hotel,rolling monthly isotonic,7,0.4798,0.4574,1983
+City Hotel,rolling monthly isotonic,8,0.5316,0.47,1983
+City Hotel,rolling monthly isotonic,9,0.7824,0.7302,1983
+City Hotel,rolling monthly isotonic,10,1.0,1.0,1984
+Resort Hotel,uncalibrated (paper-style),1,0.0197,0.0519,1002
+Resort Hotel,uncalibrated (paper-style),2,0.0539,0.0979,1001
+Resort Hotel,uncalibrated (paper-style),3,0.0855,0.1637,1002
+Resort Hotel,uncalibrated (paper-style),4,0.1247,0.1818,1001
+Resort Hotel,uncalibrated (paper-style),5,0.1823,0.2575,1002
+Resort Hotel,uncalibrated (paper-style),6,0.264,0.3057,1001
+Resort Hotel,uncalibrated (paper-style),7,0.3586,0.4655,1001
+Resort Hotel,uncalibrated (paper-style),8,0.4358,0.5289,1002
+Resort Hotel,uncalibrated (paper-style),9,0.5331,0.5634,1001
+Resort Hotel,uncalibrated (paper-style),10,0.7757,0.7695,1002
+Resort Hotel,uncalibrated (80% fit),1,0.0197,0.0559,1002
+Resort Hotel,uncalibrated (80% fit),2,0.0511,0.1129,1001
+Resort Hotel,uncalibrated (80% fit),3,0.0795,0.1427,1002
+Resort Hotel,uncalibrated (80% fit),4,0.1146,0.2008,1001
+Resort Hotel,uncalibrated (80% fit),5,0.1711,0.2545,1002
+Resort Hotel,uncalibrated (80% fit),6,0.2551,0.3047,1001
+Resort Hotel,uncalibrated (80% fit),7,0.3445,0.4725,1001
+Resort Hotel,uncalibrated (80% fit),8,0.4234,0.521,1002
+Resort Hotel,uncalibrated (80% fit),9,0.5211,0.5624,1001
+Resort Hotel,uncalibrated (80% fit),10,0.7685,0.7585,1002
+Resort Hotel,static isotonic,1,0.0271,0.0519,1002
+Resort Hotel,static isotonic,2,0.0952,0.1019,1001
+Resort Hotel,static isotonic,3,0.1406,0.1607,1002
+Resort Hotel,static isotonic,4,0.1659,0.2128,1001
+Resort Hotel,static isotonic,5,0.2102,0.2255,1002
+Resort Hotel,static isotonic,6,0.3248,0.3197,1001
+Resort Hotel,static isotonic,7,0.4375,0.4635,1001
+Resort Hotel,static isotonic,8,0.4564,0.5279,1002
+Resort Hotel,static isotonic,9,0.4732,0.5804,1001
+Resort Hotel,static isotonic,10,0.626,0.7415,1002
+Resort Hotel,rolling monthly isotonic,1,0.0342,0.0519,1002
+Resort Hotel,rolling monthly isotonic,2,0.1032,0.1269,1001
+Resort Hotel,rolling monthly isotonic,3,0.1477,0.1307,1002
+Resort Hotel,rolling monthly isotonic,4,0.1875,0.2008,1001
+Resort Hotel,rolling monthly isotonic,5,0.2345,0.2475,1002
+Resort Hotel,rolling monthly isotonic,6,0.3126,0.3137,1001
+Resort Hotel,rolling monthly isotonic,7,0.4386,0.4725,1001
+Resort Hotel,rolling monthly isotonic,8,0.5045,0.5489,1002
+Resort Hotel,rolling monthly isotonic,9,0.5616,0.5475,1001
+Resort Hotel,rolling monthly isotonic,10,0.7635,0.7455,1002

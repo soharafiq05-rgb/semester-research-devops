@@ -29,11 +29,17 @@ describe('RecordDetailPage', () => {
     ctrl.expectOne(`${base}/api/records/3/predict`).flush({
       id: 1, record_id: 3, prediction: 1, label: 'Likely to cancel',
       probabilities: { not_canceled: 0.12, canceled: 0.88 }, disclaimer: 'Research prototype',
+      decision: {
+        act: true, threshold: 0.143, booking_value: 300, revenue_at_risk: 150,
+        constant_rule: { act: true, threshold: 0.147 }, r: 0.5, k: 25,
+      },
     });
     await fixture.whenStable();
 
     expect(el.querySelector('[data-testid="label"]')?.textContent).toBe('Likely to cancel');
     expect(el.textContent).toContain('88.0%');
+    expect(el.querySelector('[data-testid="decision"]')?.textContent).toContain('act on this booking');
+    expect(el.textContent).toContain('14.3%');
     ctrl.verify();
   });
 });

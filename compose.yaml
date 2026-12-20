@@ -27,6 +27,8 @@ services:
       ML_SERVICE_URL: http://ml-service:5000
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       TOKEN_TTL_HOURS: ${TOKEN_TTL_HOURS:-12}
+      VALUE_RULE_R: ${VALUE_RULE_R:-0.5}
+      VALUE_RULE_K: ${VALUE_RULE_K:-25}
       DB_PATH: /data/app.db
       SEED_CSV: /dataset/sample_bookings.csv
     volumes:

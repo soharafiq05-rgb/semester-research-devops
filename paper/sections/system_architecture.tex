@@ -58,7 +58,8 @@ runs the model service's contract tests, builds and starts all images with Docke
 end-to-end checks over real HTTP. These cover registration and login, the catalogue, accepted and rejected CORS
 origins, a prediction through all tiers, agreement of the returned decision with Equation~\eqref{eq:value}, input
 validation, and token invalidation after logout. The deployment job depends on this workflow's result, so a single
-failed check blocks a release.
+failed check blocks a release. This job is switched on by a repository variable; the release described here was
+deployed by hand over SSH.
 
 \begin{figure}[!htbp]
 \centering
@@ -86,8 +87,8 @@ image runs on a laptop and in the cloud. The stack is deployed with the same Com
 (\awsInstance{}, \awsSystem{}, region \awsRegion{}), whose security group admits only SSH from the administrator's
 address and the two published application ports. An Ansible playbook then installs and verifies diagnostic tools
 (\texttt{htop}, \texttt{curl}, \texttt{net-tools}) in every running container through the Docker connection plugin.
-It is idempotent: a second run reports no changes. Table~\ref{tab:perf} gives the request latency measured against the
-deployed stack.
+It is idempotent: a second run reports no changes. Table~\ref{tab:perf} gives the request latency measured on the
+instance itself, so it excludes the user's internet connection.
 
 \begin{table}[!htbp]
 \caption{Request latency through the deployed stack (median and 95th percentile of \metricEcTwoRequests{} requests per

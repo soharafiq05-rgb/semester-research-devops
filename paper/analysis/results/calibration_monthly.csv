@@ -1,0 +1,49 @@
+Hotel,Variant,month,expected,actual,n,bias_pct
+City Hotel,uncalibrated (paper-style),2017-03,266.6026,229.0,703.0,16.4203
+City Hotel,uncalibrated (paper-style),2017-04,1839.1033,1926.0,3919.0,-4.5118
+City Hotel,uncalibrated (paper-style),2017-05,2161.7239,2217.0,4556.0,-2.4933
+City Hotel,uncalibrated (paper-style),2017-06,1849.2354,1808.0,3971.0,2.2807
+City Hotel,uncalibrated (paper-style),2017-07,1361.4161,1324.0,3559.0,2.826
+City Hotel,uncalibrated (paper-style),2017-08,1127.6107,1123.0,3125.0,0.4106
+City Hotel,uncalibrated (80% fit),2017-03,258.6302,229.0,703.0,12.9389
+City Hotel,uncalibrated (80% fit),2017-04,1813.2656,1926.0,3919.0,-5.8533
+City Hotel,uncalibrated (80% fit),2017-05,2119.9983,2217.0,4556.0,-4.3754
+City Hotel,uncalibrated (80% fit),2017-06,1813.131,1808.0,3971.0,0.2838
+City Hotel,uncalibrated (80% fit),2017-07,1286.3973,1324.0,3559.0,-2.8401
+City Hotel,uncalibrated (80% fit),2017-08,1086.6561,1123.0,3125.0,-3.2363
+City Hotel,static isotonic,2017-03,300.1576,229.0,703.0,31.0732
+City Hotel,static isotonic,2017-04,1996.5278,1926.0,3919.0,3.6619
+City Hotel,static isotonic,2017-05,2331.3806,2217.0,4556.0,5.1593
+City Hotel,static isotonic,2017-06,1995.0541,1808.0,3971.0,10.3459
+City Hotel,static isotonic,2017-07,1468.364,1324.0,3559.0,10.9036
+City Hotel,static isotonic,2017-08,1250.559,1123.0,3125.0,11.3588
+City Hotel,rolling monthly isotonic,2017-03,300.1575,229.0,703.0,31.0732
+City Hotel,rolling monthly isotonic,2017-04,1985.8217,1926.0,3919.0,3.106
+City Hotel,rolling monthly isotonic,2017-05,2245.5293,2217.0,4556.0,1.2868
+City Hotel,rolling monthly isotonic,2017-06,1890.1817,1808.0,3971.0,4.5454
+City Hotel,rolling monthly isotonic,2017-07,1318.8578,1324.0,3559.0,-0.3884
+City Hotel,rolling monthly isotonic,2017-08,1129.8236,1123.0,3125.0,0.6076
+Resort Hotel,uncalibrated (paper-style),2017-03,335.7933,325.0,1286.0,3.321
+Resort Hotel,uncalibrated (paper-style),2017-04,430.6394,537.0,1742.0,-19.8064
+Resort Hotel,uncalibrated (paper-style),2017-05,421.9377,545.0,1757.0,-22.5802
+Resort Hotel,uncalibrated (paper-style),2017-06,502.3051,631.0,1676.0,-20.3954
+Resort Hotel,uncalibrated (paper-style),2017-07,562.8819,660.0,1754.0,-14.7149
+Resort Hotel,uncalibrated (paper-style),2017-08,583.9587,693.0,1800.0,-15.7347
+Resort Hotel,uncalibrated (80% fit),2017-03,315.0827,325.0,1286.0,-3.0515
+Resort Hotel,uncalibrated (80% fit),2017-04,414.3117,537.0,1742.0,-22.847
+Resort Hotel,uncalibrated (80% fit),2017-05,404.4589,545.0,1757.0,-25.7874
+Resort Hotel,uncalibrated (80% fit),2017-06,493.0723,631.0,1676.0,-21.8586
+Resort Hotel,uncalibrated (80% fit),2017-07,550.9825,660.0,1754.0,-16.5178
+Resort Hotel,uncalibrated (80% fit),2017-08,574.8198,693.0,1800.0,-17.0534
+Resort Hotel,static isotonic,2017-03,357.3806,325.0,1286.0,9.9633
+Resort Hotel,static isotonic,2017-04,478.7258,537.0,1742.0,-10.8518
+Resort Hotel,static isotonic,2017-05,462.2913,545.0,1757.0,-15.1759
+Resort Hotel,static isotonic,2017-06,521.1838,631.0,1676.0,-17.4035
+Resort Hotel,static isotonic,2017-07,559.1418,660.0,1754.0,-15.2815
+Resort Hotel,static isotonic,2017-08,582.608,693.0,1800.0,-15.9296
+Resort Hotel,rolling monthly isotonic,2017-03,359.2788,325.0,1286.0,10.5473
+Resort Hotel,rolling monthly isotonic,2017-04,480.5041,537.0,1742.0,-10.5207
+Resort Hotel,rolling monthly isotonic,2017-05,491.6673,545.0,1757.0,-9.7858
+Resort Hotel,rolling monthly isotonic,2017-06,597.8074,631.0,1676.0,-5.2603
+Resort Hotel,rolling monthly isotonic,2017-07,665.5474,660.0,1754.0,0.8405
+Resort Hotel,rolling monthly isotonic,2017-08,698.0398,693.0,1800.0,0.7272

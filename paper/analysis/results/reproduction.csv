@@ -1,0 +1,13 @@
+Hotel,Spec,Model,AUC,PR_AUC,Brier,Acc,Prec,Rec,F1
+City Hotel,as recorded,Logistic,0.817,0.818,0.172,0.74,0.696,0.714,0.705
+City Hotel,as recorded,RandomForest,0.818,0.81,0.176,0.739,0.727,0.642,0.682
+City Hotel,as recorded,XGBoost,0.842,0.832,0.161,0.762,0.772,0.641,0.701
+City Hotel,audited,Logistic,0.778,0.78,0.186,0.706,0.669,0.641,0.655
+City Hotel,audited,RandomForest,0.77,0.766,0.19,0.697,0.688,0.555,0.614
+City Hotel,audited,XGBoost,0.794,0.786,0.174,0.712,0.743,0.519,0.611
+Resort Hotel,as recorded,Logistic,0.833,0.737,0.178,0.707,0.544,0.829,0.657
+Resort Hotel,as recorded,RandomForest,0.826,0.717,0.161,0.762,0.74,0.457,0.565
+Resort Hotel,as recorded,XGBoost,0.851,0.76,0.149,0.775,0.773,0.474,0.588
+Resort Hotel,audited,Logistic,0.76,0.642,0.209,0.65,0.489,0.786,0.603
+Resort Hotel,audited,RandomForest,0.755,0.613,0.19,0.712,0.63,0.359,0.457
+Resort Hotel,audited,XGBoost,0.782,0.656,0.177,0.724,0.678,0.349,0.461

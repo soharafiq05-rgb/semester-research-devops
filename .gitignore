@@ -1,0 +1,10 @@
+.env
+*.pem
+*.ppk
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+vendor/
+.DS_Store

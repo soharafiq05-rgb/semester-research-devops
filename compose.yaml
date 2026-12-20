@@ -1,0 +1,63 @@
+# Whole platform with one command:  docker compose up -d --build
+name: hotel-research
+
+services:
+  ml-service:
+    build:
+      context: ./ml-service
+      tags:
+        - hotel-ml-service:latest
+    image: hotel-ml-service:${IMAGE_TAG:-v1.0.0}
+    container_name: hotel-ml-service
+    restart: unless-stopped
+    networks: [appnet]
+    expose:
+      - "5000"            # internal only: reachable by other containers, not published to the host
+
+  php-api:
+    build:
+      context: ./backend-php
+      tags:
+        - hotel-php-api:latest
+    image: hotel-php-api:${IMAGE_TAG:-v1.0.0}
+    container_name: hotel-php-api
+    restart: unless-stopped
+    networks: [appnet]
+    environment:
+      ML_SERVICE_URL: http://ml-service:5000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+      TOKEN_TTL_HOURS: ${TOKEN_TTL_HOURS:-12}
+      DB_PATH: /data/app.db
+      SEED_CSV: /dataset/sample_bookings.csv
+    volumes:
+      - php-data:/data
+      - ./dataset:/dataset:ro
+    ports:
+      - "${PHP_API_PORT:-8080}:80"
+    depends_on:
+      ml-service:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      tags:
+        - hotel-frontend:latest
+    image: hotel-frontend:${IMAGE_TAG:-v1.0.0}
+    container_name: hotel-web
+    restart: unless-stopped
+    networks: [appnet]
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      php-api:
+        condition: service_healthy
+
+networks:
+  appnet:
+    driver: bridge
+
+volumes:
+  php-data:

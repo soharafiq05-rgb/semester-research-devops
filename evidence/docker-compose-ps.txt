@@ -1,0 +1,4 @@
+NAME               IMAGE                     COMMAND                  SERVICE      CREATED         STATUS                   PORTS
+hotel-ml-service   hotel-ml-service:v1.0.0   "gunicorn --bind 0.0…"   ml-service   3 minutes ago   Up 2 minutes (healthy)   5000/tcp
+hotel-php-api      hotel-php-api:v1.0.0      "docker-php-entrypoi…"   php-api      2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+hotel-web          hotel-frontend:v1.0.0     "/docker-entrypoint.…"   frontend     2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:4200->80/tcp, [::]:4200->80/tcp

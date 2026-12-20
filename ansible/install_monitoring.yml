@@ -1,0 +1,67 @@
+---
+# Installs and verifies a standard set of diagnostic tools (htop, curl, net-tools) in EVERY running
+# application container in one execution.
+#
+# Notes
+#  * The containers have no Python (the nginx image is Alpine, the others Debian), so the play uses
+#    the `raw` module, which needs only a shell, and detects apt-get (Debian) vs apk (Alpine).
+#  * Idempotent: tools that are already installed are skipped, so the second run reports changed=0.
+- name: Install and verify monitoring tools in all application containers
+  hosts: containers
+  gather_facts: false
+
+  vars:
+    # package name -> binary used to verify it
+    monitoring_tools:
+      htop: htop
+      curl: curl
+      net-tools: netstat
+
+  tasks:
+    - name: Detect the package manager of this container
+      ansible.builtin.raw: "if command -v apt-get >/dev/null 2>&1; then echo apt; elif command -v apk >/dev/null 2>&1; then echo apk; else echo none; fi"
+      register: pkg_mgr
+      changed_when: false
+
+    - name: Stop if the container has no supported package manager
+      ansible.builtin.assert:
+        that: pkg_mgr.stdout | trim in ['apt', 'apk']
+        fail_msg: "No apt-get or apk found in {{ inventory_hostname }}"
+
+    - name: Find which tools are missing
+      ansible.builtin.raw: >-
+        for b in {{ monitoring_tools.values() | join(' ') }}; do
+        command -v "$b" >/dev/null 2>&1 || echo "$b"; done
+      register: missing
+      changed_when: false
+
+    - name: Install missing tools with apt (Debian-based containers)
+      ansible.builtin.raw: >-
+        apt-get update -qq &&
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+        {{ monitoring_tools.keys() | join(' ') }}
+      when:
+        - pkg_mgr.stdout | trim == 'apt'
+        - missing.stdout_lines | select('truthy') | list | length > 0
+
+    - name: Install missing tools with apk (Alpine-based containers)
+      ansible.builtin.raw: "apk add --no-cache {{ monitoring_tools.keys() | join(' ') }}"
+      when:
+        - pkg_mgr.stdout | trim == 'apk'
+        - missing.stdout_lines | select('truthy') | list | length > 0
+
+    - name: Verify every tool is now present and runs
+      ansible.builtin.raw: >-
+        command -v {{ item.value }} && {{ item.value }} --version 2>&1 | head -n 1
+      loop: "{{ monitoring_tools | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: verify
+      changed_when: false
+
+    - name: Report verified versions
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ item.stdout_lines | default([]) | last | default('ok') }}"
+      loop: "{{ verify.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"

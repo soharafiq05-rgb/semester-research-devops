@@ -1,0 +1,68 @@
+# Pipeline 1 - PHP backend only. Runs ONLY when backend-php/ changes, so a PHP failure never
+# touches the frontend pipeline (strict failure isolation).
+name: Backend CI (PHP)
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "backend-php/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "backend-php/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: Lint, static analysis and PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3 and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_sqlite, curl, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies (composer install)
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Syntax check (php -l)
+        run: composer lint
+
+      - name: Static analysis (PHPStan)
+        run: composer stan
+
+      - name: Unit tests (PHPUnit)
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --log-junit build/phpunit-junit.xml
+
+      - name: Package build artifact
+        run: |
+          tar -czf build/backend-php-${GITHUB_SHA::7}.tar.gz src public bin composer.json Dockerfile docker
+
+      - name: Archive build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-php-build
+          path: backend-php/build/
+          if-no-files-found: warn

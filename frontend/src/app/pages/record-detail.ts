@@ -47,6 +47,29 @@ import { BookingRecordDetail, PredictionResult } from '../models';
             <meter min="0" max="1" [value]="p.probabilities.canceled" aria-label="Cancellation probability"></meter>
             <small>{{ p.disclaimer }}</small>
           </div>
+          <div class="result" [class.risk]="p.decision.act">
+            <strong data-testid="decision">
+              Value-aware decision: {{ p.decision.act ? 'act on this booking' : 'no action needed' }}
+            </strong>
+            <span>
+              Booking value &euro;{{ p.decision.booking_value.toFixed(2) }} &middot; revenue at risk &euro;{{
+                p.decision.revenue_at_risk.toFixed(2)
+              }}
+            </span>
+            <span>This booking's threshold: {{ (p.decision.threshold * 100).toFixed(1) }}%</span>
+            @if (p.decision.constant_rule; as c) {
+              <span>
+                Constant rule (same {{ (c.threshold * 100).toFixed(1) }}% threshold for the whole hotel):
+                {{ c.act ? 'act' : 'no action' }}
+              </span>
+            }
+            <small>
+              Assumed costs: {{ (p.decision.r * 100).toFixed(0) }}% of revenue lost per missed cancellation, &euro;{{
+                p.decision.k
+              }}
+              per unnecessary intervention.
+            </small>
+          </div>
         }
       </section>
     } @else if (!error()) {

@@ -262,6 +262,7 @@ final class App
             'prediction' => $result['prediction'],
             'label' => $result['prediction'] === 1 ? 'Likely to cancel' : 'Not likely to cancel',
             'probabilities' => ['not_canceled' => $pNot, 'canceled' => $pCancel],
+            'decision' => $this->config->valueRule->decide($pCancel, $features),
             'disclaimer' => self::DISCLAIMER,
         ]);
     }

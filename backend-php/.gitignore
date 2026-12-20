@@ -1,0 +1,4 @@
+/vendor/
+/var/*.db
+.phpunit.cache/
+.phpunit.result.cache

@@ -1,0 +1,7 @@
+vendor
+var
+tests
+.git
+.env
+*.md
+.phpunit.cache

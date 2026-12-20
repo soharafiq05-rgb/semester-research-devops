@@ -31,11 +31,23 @@ export interface RecordPage {
   total: number;
 }
 
+/** The paper's value-aware rule: each booking has its own probability threshold. */
+export interface ValueDecision {
+  act: boolean;
+  threshold: number;
+  booking_value: number;
+  revenue_at_risk: number;
+  constant_rule: { act: boolean; threshold: number } | null;
+  r: number;
+  k: number;
+}
+
 export interface PredictionResult {
   id: number;
   record_id: number | null;
   prediction: number;
   label: string;
+  decision: ValueDecision;
   probabilities: { not_canceled: number; canceled: number };
   disclaimer: string;
 }

@@ -1,0 +1,3 @@
+Hotel,n_train,cancel_rate_train,n_test,cancel_rate_test,train_start,train_end,test_start,test_end
+City Hotel,59497,0.4114,19833,0.435,2015-07-01,2017-03-24,2017-03-24,2017-08-31
+Resort Hotel,30045,0.2573,10015,0.3386,2015-07-01,2017-03-05,2017-03-05,2017-08-31

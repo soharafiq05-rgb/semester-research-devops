@@ -4,8 +4,8 @@ Source: Antonio, Almeida & Nunes (2019), *Hotel booking demand datasets*, Data i
 (City Hotel and Resort Hotel, Portugal, 2015-2017, 119,390 bookings). Check the dataset licence and
 cite it before redistributing the full file.
 
-`sample_bookings.csv` holds 300 randomly sampled bookings (seed 42) for the web catalogue. The model
-was trained on the full file with the preprocessing below.
+`hotel_bookings.csv` is the full file (17 MB). `sample_bookings.csv` holds 300 randomly sampled bookings (seed 42) for the web catalogue. The
+paper's experiments use the full file.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -33,4 +33,5 @@ was trained on the full file with the preprocessing below.
 1. Drop leakage columns `reservation_status` and `reservation_status_date` (known only after the outcome).
 2. Drop `company` (about 94% missing).
 3. Fill `children` = 0, `agent` = 0, `country` = "Unknown".
-4. Out-of-time split per hotel: first 75% of arrivals train, last 25% test.
+4. Paper experiments: out-of-time split per hotel, first 75% of arrivals train, last 25% test.
+5. Deployed demonstration model: random train/test split on the 28 fields listed above.

@@ -1,100 +1,110 @@
-% System Architecture, DevOps Pipeline & Reproducibility
-% Paste into the Springer Nature (sn-jnl) manuscript with \input{sections/system_architecture}
-% Needs: \usepackage{tikz,booktabs}  \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
 \section{System Architecture, DevOps Pipeline and Reproducibility}\label{sec:system}
 
-The cancellation model of Section~\ref{sec:method} is served by a three-tier application so that every
-result in this paper can be reproduced from a clean checkout. The complete source is available at
+The decision rule of Section~\ref{sec:method} is delivered as a running web application whose build, test and
+deployment steps are all versioned with the code. The source is available at
 \url{https://github.com/soharafiq05-rgb/semester-research-devops}.
 
 \subsection{Architecture}
-Figure~\ref{fig:arch} shows the three containers. An Angular single-page application is served by
-nginx and talks only to a PHP~8.3 REST gateway. The gateway owns authentication (salted
-\texttt{password\_hash}, bearer tokens stored as SHA-256 digests with an expiry), the booking catalogue
-(SQLite), and the prediction history. It validates all 28 raw model features against a typed schema and
-then calls a Flask inference service that wraps the trained XGBoost bundle. The model container is
-reachable only on the internal Docker network; the browser can never call it directly. The gateway
-returns HTTP~503 when the model service is unavailable and HTTP~502 when it rejects the input, so
-failures are distinguishable at the client.
+Figure~\ref{fig:arch} shows the three containers. An Angular single-page application, served by nginx, talks
+only to a PHP~8.3 REST gateway. The gateway handles registration and login (passwords are stored with
+\texttt{password\_hash}; bearer tokens are stored as SHA-256 digests and expire), the booking catalogue and the
+prediction history (SQLite). It validates each booking against a typed schema and then calls a Flask service that
+wraps a trained XGBoost model. The model service is reachable only on the internal Docker network. The gateway
+returns HTTP~503 when that service is unavailable and HTTP~502 when it rejects the input, so the two failures can
+be told apart.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
-  node distance=9mm and 17mm,
-  box/.style={draw, rounded corners=2pt, minimum width=22mm, minimum height=10mm,
+  node distance=9mm and 14mm,
+  box/.style={draw, rounded corners=2pt, minimum width=19mm, minimum height=10mm,
               align=center, font=\footnotesize},
   >={Stealth[length=2mm]}]
   \node[box] (user) {Browser};
-  \node[box, right=of user] (web) {Angular\\\scriptsize nginx :4200};
-  \node[box, right=of web] (api) {PHP 8.3 API\\\scriptsize Apache :8080};
-  \node[box, right=of api] (ml) {Flask+XGBoost\\\scriptsize internal :5000};
-  \node[box, below=of api] (db) {SQLite\\\scriptsize volume \texttt{php-data}};
-  \draw[->] (user) -- (web) node[midway, above, font=\scriptsize] {HTTP};
-  \draw[->] (web) -- (api) node[midway, above, font=\scriptsize] {REST};
-  \draw[->] (api) -- (ml) node[midway, above, font=\scriptsize] {JSON};
+  \node[box, right=of user] (web) {Angular\\nginx :4200};
+  \node[box, right=of web] (api) {PHP 8.3 API\\Apache :8080};
+  \node[box, right=of api] (ml) {Flask + XGBoost\\internal :5000};
+  \node[box, below=of api] (db) {SQLite\\Docker volume};
+  \draw[->] (user) -- (web) node[midway, above, font=\footnotesize] {page};
+  \draw[->] (user.south) |- ([yshift=-4mm]web.south) -| ([xshift=-6mm]api.south)
+       node[pos=0.25, below, font=\footnotesize] {REST (CORS)};
+  \draw[->] (api) -- (ml) node[midway, above, font=\footnotesize] {JSON};
   \draw[->] (api) -- (db);
   \begin{scope}[on background layer]
     \node[draw, dashed, rounded corners=3pt, inner sep=3mm, fit=(web)(api)(ml)(db),
-          label={[font=\scriptsize]below:Docker bridge network \texttt{appnet}}] {};
+          label={[font=\footnotesize]below:Docker bridge network \texttt{appnet}}] {};
   \end{scope}
 \end{tikzpicture}
-\caption{Runtime architecture. All containers share one user-defined bridge network; only the web and
-API ports are published to the host.}\label{fig:arch}
+\caption{Runtime architecture. The browser loads the interface from nginx and calls the PHP gateway; only these two
+ports are published to the host.}\label{fig:arch}
 \end{figure}
 
-\subsection{DevOps pipeline}
-Three GitHub Actions workflows enforce quality (Figure~\ref{fig:pipe}). The backend workflow
-(\texttt{php -l}, PHPStan level~8, PHPUnit) and the frontend workflow (ESLint, Vitest unit tests,
-production build) are path-filtered, so a failure in one never blocks the other. The third workflow
-builds all images with Docker Compose, starts the stack, and runs end-to-end assertions over real HTTP:
-registration and login, the booking catalogue, CORS acceptance and rejection, a prediction round trip,
-input validation, and token invalidation after logout. The deployment job \emph{needs} this gate, so a
-single failed assertion blocks the release to AWS EC2.
+For each scored booking the gateway applies the value-aware rule of Equation~\eqref{eq:value}: it computes the
+booking's value from its rate and nights, derives the booking-specific threshold $\tau_i$, and shows the resulting
+decision next to the one the constant threshold would give. The cost parameters $r$ and $K$ are read from the
+environment, so a hotel can set its own without changing code.
 
-\begin{figure}[t]
+The deployed model is a demonstration and differs from the models evaluated in Section~\ref{sec:results}. It is a
+single XGBoost classifier for both hotels, trained earlier in the project on a random split and on 28 recorded fields,
+some of which the audited specification excludes, and its probabilities are not recalibrated. Its predictions
+therefore illustrate the decision workflow and are not evidence of accuracy; all results in this paper come from the
+out-of-time experiments. Serving the audited, rolling-calibrated models behind the same interface is the next step.
+
+\subsection{Continuous integration and delivery}
+Three GitHub Actions workflows check the code (Figure~\ref{fig:pipe}). The backend workflow (\texttt{php -l}, PHPStan
+at level~8 and PHPUnit) and the frontend workflow (ESLint, unit tests and the production build) are filtered by path,
+so each runs only when its own tier changes and a failure in one is never reported by the other. The third workflow
+runs the model service's contract tests, builds and starts all images with Docker Compose, and then makes 23
+end-to-end checks over real HTTP. These cover registration and login, the catalogue, accepted and rejected CORS
+origins, a prediction through all tiers, agreement of the returned decision with Equation~\eqref{eq:value}, input
+validation, and token invalidation after logout. The deployment job depends on this workflow's result, so a single
+failed check blocks a release.
+
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[
-  node distance=6mm and 8mm,
-  pstep/.style={draw, rounded corners=2pt, minimum height=8mm, align=center, font=\scriptsize},
+  pstep/.style={draw, rounded corners=2pt, minimum height=9mm, text width=44mm, align=center, font=\footnotesize},
   >={Stealth[length=2mm]}]
-  \node[pstep] (push) {git push\\PR};
-  \node[pstep, above right=2mm and 9mm of push] (be) {Backend CI\\lint, PHPStan, PHPUnit};
-  \node[pstep, below right=2mm and 9mm of push] (fe) {Frontend CI\\lint, tests, build};
-  \node[pstep, right=34mm of push] (e2e) {Integration and\\E2E gate};
-  \node[pstep, right=of e2e] (dep) {Deploy\\EC2};
-  \draw[->] (push) |- (be);
-  \draw[->] (push) |- (fe);
-  \draw[->] (be) -| (e2e);
-  \draw[->] (fe) -| (e2e);
-  \draw[->] (e2e) -- (dep) node[midway, above, font=\scriptsize] {pass};
+  \node[pstep, text width=18mm] (push) {git push or\\pull request};
+  \node[pstep, right=14mm of push] (fe) {Frontend CI (\texttt{frontend/**})\\lint, unit tests, build};
+  \node[pstep, above=3mm of fe] (be) {Backend CI (\texttt{backend-php/**})\\syntax, PHPStan, PHPUnit};
+  \node[pstep, below=3mm of fe] (e2e) {Integration and E2E gate\\Docker Compose, 23 checks};
+  \node[pstep, text width=18mm, right=14mm of e2e] (dep) {Deploy to\\AWS EC2};
+  \draw[->] (push.east) -- ++(6mm,0) |- (be.west);
+  \draw[->] (push) -- (fe);
+  \draw[->] (push.east) -- ++(6mm,0) |- (e2e.west);
+  \draw[->] (e2e) -- (dep) node[midway, above, font=\footnotesize] {pass};
 \end{tikzpicture}
-\caption{CI/CD pipeline. The gate runs the full stack in containers; deployment depends on it.}
-\label{fig:pipe}
+\caption{Continuous integration. The backend and frontend pipelines are independent; only the combined gate can
+release a deployment.}\label{fig:pipe}
 \end{figure}
 
-\subsection{Configuration management}
-Images carry semantic tags (\texttt{v1.0.0} and \texttt{latest}). Configuration is injected through an
-\texttt{.env} file, and the frontend reads its API address from a \texttt{config.json} written when the
-container starts, so the same image runs on a laptop and on EC2 without a rebuild. An idempotent Ansible
-playbook installs and verifies diagnostic tools (\texttt{htop}, \texttt{curl}, \texttt{net-tools}) in every
-running container; a second run reports zero changes.
+\subsection{Deployment and configuration management}
+Images carry semantic tags (\texttt{v1.0.0} and \texttt{latest}) and all settings are injected through an
+\texttt{.env} file. The interface reads its API address from a file written when the container starts, so the same
+image runs on a laptop and in the cloud. The stack is deployed with the same Compose file on an AWS EC2 instance
+(\awsInstance{}, \awsSystem{}, region \awsRegion{}), whose security group admits only SSH from the administrator's
+address and the two published application ports. An Ansible playbook then installs and verifies diagnostic tools
+(\texttt{htop}, \texttt{curl}, \texttt{net-tools}) in every running container through the Docker connection plugin.
+It is idempotent: a second run reports no changes. Table~\ref{tab:perf} gives the request latency measured against the
+deployed stack.
 
-\subsection{Reproducibility}
-The dataset sample, its data dictionary and the preprocessing script are versioned in the repository.
-The trained model bundle records the model version and feature order, and the inference service refuses
-inputs whose feature set differs from it. The fixed split protocol and seeds of Section~\ref{sec:method}
-make the reported AUC values repeatable. Deployment measurements in Table~\ref{tab:perf} come from
-\texttt{scripts/measure\_metrics.py}, which writes the macros used below.
-
-\begin{table}[t]
-\caption{Request latency through the deployed stack (median and 95th percentile, \metricEcTwoRequests{} requests per endpoint).}\label{tab:perf}
-\centering
-\begin{tabular}{lrr}
+\begin{table}[!htbp]
+\caption{Request latency through the deployed stack (median and 95th percentile of \metricEcTwoRequests{} requests per
+endpoint).}\label{tab:perf}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Endpoint & Median (ms) & p95 (ms)\\
+Endpoint & Median (ms) & 95th percentile (ms)\\
 \midrule
 Health check & \metricEcTwoHealthMedian & \metricEcTwoHealthPNinetyFive\\
 Prediction (PHP $\rightarrow$ model) & \metricEcTwoPredictMedian & \metricEcTwoPredictPNinetyFive\\
-\bottomrule
+\botrule
 \end{tabular}
 \end{table}
+
+\subsection{Reproducibility}
+The repository holds the full dataset, its data dictionary, the experiment script and the result files behind every
+table. The experiments run inside the same image that serves the model, so the library versions used for the paper
+and for the application are identical, and all seeds are fixed at 42. One command rebuilds and starts the whole
+application (\texttt{docker compose up -d -{}-build}), and one more reruns the experiments. A successful build shows that
+the software works; it is not evidence of model accuracy, which rests on the evaluation in Section~\ref{sec:results}.

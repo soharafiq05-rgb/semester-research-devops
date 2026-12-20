@@ -14,6 +14,7 @@ final class Config
         public readonly array $corsOrigins,
         public readonly ?string $seedCsv,
         public readonly int $tokenTtlHours,
+        public readonly ValueRule $valueRule = new ValueRule(),
     ) {
     }
 
@@ -31,6 +32,7 @@ final class Config
             $origins,
             $seed === '' ? null : $seed,
             max(1, (int) self::env('TOKEN_TTL_HOURS', '12')),
+            new ValueRule((float) self::env('VALUE_RULE_R', '0.5'), (float) self::env('VALUE_RULE_K', '25')),
         );
     }
 

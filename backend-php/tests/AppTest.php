@@ -163,6 +163,8 @@ final class AppTest extends TestCase
         $this->assertSame(0, $data['prediction']);
         $this->assertSame('Not likely to cancel', $data['label']);
         $this->assertEqualsWithDelta(0.947, ((array) $data['probabilities'])['not_canceled'], 0.0001);
+        // zero-value sample booking: nothing at risk, so the value rule does not act
+        $this->assertFalse(((array) $data['decision'])['act']);
         $this->assertNotNull($this->ml->lastFeatures);
         $this->assertCount(28, $this->ml->lastFeatures);
 

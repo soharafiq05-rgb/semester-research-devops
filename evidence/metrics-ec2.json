@@ -1,0 +1,32 @@
+{
+  "label": "ec2",
+  "api": "http://localhost:8080",
+  "requests_per_endpoint": 30,
+  "latency": {
+    "health": {
+      "n": 30,
+      "median_ms": 1.3,
+      "p95_ms": 1.5
+    },
+    "records_list": {
+      "n": 30,
+      "median_ms": 1.7,
+      "p95_ms": 3.6
+    },
+    "predict_via_php_and_ml": {
+      "n": 30,
+      "median_ms": 24.0,
+      "p95_ms": 58.1
+    }
+  },
+  "images_mb": {
+    "hotel-php-api": 176.7,
+    "hotel-ml-service": 154.5,
+    "hotel-frontend": 21.1
+  },
+  "memory_mib": {
+    "hotel-web": "11.22MiB",
+    "hotel-php-api": "39.5MiB",
+    "hotel-ml-service": "254.5MiB"
+  }
+}
